@@ -26,6 +26,43 @@ def test_extra_params_reject_invalid_sampling_numbers(overrides):
         OpenAICreateSpeechRequest(input="hello", extra_params=overrides)
 
 
+@pytest.mark.parametrize(
+    ("overrides", "field"),
+    [
+        ({"temperature": 10**400}, "temperature"),
+        ({"repetition_penalty": 10**400}, "repetition_penalty"),
+        ({"top_p": "bad"}, "top_p"),
+        ({"top_p": 10**400}, "top_p"),
+        ({"top_p": True}, "top_p"),
+        ({"top_p": 0}, "top_p"),
+        ({"top_p": 1.1}, "top_p"),
+        ({"top_p": float("inf")}, "top_p"),
+        ({"top_k": "bad"}, "top_k"),
+        ({"top_k": 1.5}, "top_k"),
+        ({"top_k": True}, "top_k"),
+        ({"top_k": -2}, "top_k"),
+    ],
+)
+def test_extra_params_reject_invalid_sampling_values(overrides, field):
+    with pytest.raises(ValidationError, match=rf"extra_params\.{field}"):
+        OpenAICreateSpeechRequest(input="hello", extra_params=overrides)
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"temperature": 0, "repetition_penalty": 1.1},
+        {"top_p": 1},
+        {"top_k": -1},
+        {"top_k": 0},
+        {"top_k": 2**100},
+    ],
+)
+def test_extra_params_accept_valid_sampling_boundaries(overrides):
+    request = OpenAICreateSpeechRequest(input="hello", extra_params=overrides)
+    assert request.extra_params == overrides
+
+
 def test_null_overrides_preserve_nested_values_and_empty_subtalker_policy():
     extras: dict[str, object] = {"temperature": 0.3, "repetition_penalty": None, "subtalker_sampling_params": {}}
     request = OpenAICreateSpeechRequest(input="hello", temperature=None, repetition_penalty=None, extra_params=extras)

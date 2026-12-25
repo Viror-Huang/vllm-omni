@@ -324,6 +324,21 @@ def test_schema_post_videos_sync_invalid_requests(client: TestClient, form_extra
             ("initial_codec_chunk_frames", "greater_than_equal", "0"),
             id="initial_codec_chunk_frames_negative",
         ),
+        pytest.param(
+            {"extra_params": {"temperature": 10**400}},
+            ("extra_params.temperature", "finite number"),
+            id="extra_params_temperature_overflow",
+        ),
+        pytest.param(
+            {"extra_params": {"top_p": "bad"}},
+            ("extra_params.top_p", "finite number"),
+            id="extra_params_top_p_wrong_type",
+        ),
+        pytest.param(
+            {"extra_params": {"top_k": "bad"}},
+            ("extra_params.top_k", "integer"),
+            id="extra_params_top_k_wrong_type",
+        ),
     ],
 )
 def test_schema_speech_invalid_field_values(client: TestClient, overrides: Any, err_message: Any) -> None:
